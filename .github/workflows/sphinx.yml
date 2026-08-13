@@ -1,26 +1,42 @@
-name: "Sphinx: Render docs"
+name: Sphinx Documentation Deployment
 
-on: push
+on:
+  push:
+    branches:
+      - main  # Triggers the build on every push to your default branch
+
+permissions:
+  contents: write  # Grants permissions required to deploy to the gh-pages branch
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-    - uses: actions/checkout@v4
-      with:
-        persist-credentials: false
-    - name: Build HTML
-      uses: ammaraskar/sphinx-action@master
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4
-      with:
-        name: html-docs
-        path: docs/build/html/
-    - name: Deploy
-      uses: peaceiris/actions-gh-pages@v3
-      if: github.ref == 'refs/heads/main'
-      with:
-        github_token: ${{ secrets.GITHUB_TOKEN }}
-        publish_dir: docs/build/html
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-python: '3.11'
+
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install sphinx sphinx-rtd-theme  # Add any other required extensions here
+
+      - name: Build Sphinx HTML
+        run: |
+          # Compiles your documentation into the HTML build directory
+          sphinx-build -b html docs/ source/ docs/_build/html
+
+      - name: Bypass Jekyll Engine (Create .nojekyll)
+        run: |
+          # Ensures GitHub Pages serves directories starting with underscores
+          touch docs/_build/html/.nojekyll
+
+      - name: Deploy to GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: docs/_build/html
+          branch: gh-pages  # The target branch where static files will live
